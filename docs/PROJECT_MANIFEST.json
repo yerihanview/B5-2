@@ -1,0 +1,200 @@
+{
+  "manifest_version": "1.0",
+  "mission": {
+    "id": "B5-2",
+    "title": "파일이 언제 어떻게 바뀌었는지 기록하는 작은 프로그램 만들기 — CLI Mini Git",
+    "course": "코디세이 AI 올인원 — 자료구조와 알고리즘",
+    "domain": "커밋 그래프 기반 버전 관리 CLI",
+    "owner": "우광택 (@yerihanview)",
+    "repository": "https://github.com/yerihanview/B5-2",
+    "default_branch": "main"
+  },
+  "methodology": {
+    "name": "린 에이전틱 개발 방법론",
+    "version": "META_GUIDE v3.5",
+    "adrs_applied": [
+      "ADR-004",
+      "ADR-008",
+      "ADR-014",
+      "ADR-015",
+      "ADR-016",
+      "ADR-018"
+    ],
+    "pipeline": "ORDER_SHEET → headless generation(claude-sonnet-4) → 수동 보정 → verify_b5_2.py(100/100) → 이종 모델 교차 심사(gpt-5.4) → GitHub push"
+  },
+  "environment": {
+    "runtime": "Python 3.12.16",
+    "platform": "Linux x86_64",
+    "dependencies": "standard library only",
+    "encoding": "UTF-8 / LF"
+  },
+  "artifacts": [
+    {
+      "path": "main.py",
+      "role": "엔트리 포인트(REPL)",
+      "bytes": 1028,
+      "sha256": "28349910863ae9d1817325501ed1400459d895ded374144343d45820579acca2"
+    },
+    {
+      "path": "README.md",
+      "role": "프로젝트 개요·설계 결정·요구 충족 매트릭스",
+      "bytes": 14086,
+      "sha256": "ecc587ccc3f375a1ef703b7f51a958a88eea0328acf161bc704db0965d91198b"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "role": "저장소 운영·검증 규칙",
+      "bytes": 4337,
+      "sha256": "5773da42a12dcec648d13148c302a3244fc6e6807a474557f7c337d76d88e75f"
+    },
+    {
+      "path": "demo.sh",
+      "role": "5단계 시연 러너",
+      "bytes": 7466,
+      "sha256": "222df5b5747b0deddf12603132c787efe046bd4ed4cb68832219347e63a632df"
+    },
+    {
+      "path": "minigit/__init__.py",
+      "role": "패키지 선언",
+      "bytes": 807,
+      "sha256": "61fd84e98278f38fd410a98bcfcf8066273f1d2c1cd41ae5ab4b40269d3d5cfd"
+    },
+    {
+      "path": "minigit/commit.py",
+      "role": "커밋 노드",
+      "bytes": 1775,
+      "sha256": "1b5b0ae606f3440e6cc291cc19fbcf89b1578f4503b6e5e1ba53bcf426ced86a"
+    },
+    {
+      "path": "minigit/repository.py",
+      "role": "저장소·브랜치·HEAD·merge",
+      "bytes": 12059,
+      "sha256": "5a206d5e6a3d9206e6052d26f336982e77fe2a111f3a3b6abddac82f39923e41"
+    },
+    {
+      "path": "minigit/sorting.py",
+      "role": "Merge/Quick/Insertion 직접 구현",
+      "bytes": 6297,
+      "sha256": "f23ed19b355e6ddb8c8192e99df9813b2e52675ffd73497c8546042a2829f7c1"
+    },
+    {
+      "path": "minigit/index.py",
+      "role": "역색인",
+      "bytes": 4293,
+      "sha256": "e5ab506152beed6718dbed80947c44f7ff27cfa8df16d922a8091597df88c8c3"
+    },
+    {
+      "path": "minigit/graph.py",
+      "role": "위상 정렬·BFS 최단 경로·조상",
+      "bytes": 8210,
+      "sha256": "fcb53e97d8b36b3d29487ae2225df7fb788c30da3425268fdf32cbd9d4feface"
+    },
+    {
+      "path": "minigit/diff.py",
+      "role": "LCS 줄 비교",
+      "bytes": 5017,
+      "sha256": "5cf311ffa84212a10808d13a0a0954f4ce6f62a5d37bb03443ec040cc7958b05"
+    },
+    {
+      "path": "minigit/benchmark.py",
+      "role": "정렬 성능 실측",
+      "bytes": 7102,
+      "sha256": "d7596891a28066b9c422778195fd2be7d2f1f1e358547b999b1c8b5c5052e3ea"
+    },
+    {
+      "path": "minigit/cli.py",
+      "role": "REPL 명령 해석",
+      "bytes": 9494,
+      "sha256": "acc35e8c16cee722f664fdb1de81673239c511e19546dc72bb99079c6e889770"
+    },
+    {
+      "path": "test/verify_b5_2.py",
+      "role": "100점 무인 채점기",
+      "bytes": 33505,
+      "sha256": "39808dc7362a2202859a4d21eb53a207b11e68f77c812d98ab1d66210dae5cb6"
+    },
+    {
+      "path": "test/INTERNAL_TEST_REPORT.md",
+      "role": "내부 검증 기록",
+      "bytes": 5172,
+      "sha256": "b26b260176ab8227a6ac9aa07e9e0cbc624d3198fbf780d3b60dcc5effc87674"
+    },
+    {
+      "path": "bonus/run_benchmark.py",
+      "role": "보너스 3 실측 러너",
+      "bytes": 4507,
+      "sha256": "32f6f2bd8e1e555e1b32b1405a27ea2c7782f10e6a4396bb648bc23f01589bf9"
+    },
+    {
+      "path": "pipeline/generate.py",
+      "role": "무인 초안 생성 파이프라인",
+      "bytes": 10101,
+      "sha256": "7feb5f0bf1c1ed6d9ca5683a3c655945f4e59628a6938510ccb741e2fc39595a"
+    },
+    {
+      "path": "pipeline/build_manifest.py",
+      "role": "매니페스트 생성기",
+      "bytes": 6683,
+      "sha256": "dd47008254311093e38174051c94725965a644aba890cce61093419d9d6de6f7"
+    },
+    {
+      "path": "docs/MISSION.md",
+      "role": "미션 원문(텍스트)",
+      "bytes": 9797,
+      "sha256": "7b0669ce7e735e1c1e7f4ff19fcda32197e5136014ec191ba1735d415e250986"
+    },
+    {
+      "path": "docs/ORDER_SHEET.md",
+      "role": "내부 작업 지시서(DoD 9대)",
+      "bytes": 6756,
+      "sha256": "0cd9784c5bf8b1cc4b01850ba7a2c86d04e7427a7d6d4897e6f583545266550d"
+    },
+    {
+      "path": "docs/RTM.md",
+      "role": "요구사항 추적 매트릭스",
+      "bytes": 6977,
+      "sha256": "456dbfd5363242837dca474b4f44bb3b0bd84f5b1efccc93c0436caa8cd291fd"
+    },
+    {
+      "path": "docs/SUBMISSION.md",
+      "role": "제출 서약·산출물 링크",
+      "bytes": 3926,
+      "sha256": "bf9e5833563b3e813fad797da9e035484c282124dae0b65a1ccbcca18db56362"
+    },
+    {
+      "path": "docs/DEMO_SCENARIO.md",
+      "role": "자동·수동 시연 절차",
+      "bytes": 8224,
+      "sha256": "a1c96ce3aa387b4571ea4f7f69c4cbc579b93e5aceef390a42d3e1a66876e26b"
+    },
+    {
+      "path": "docs/AUDIT_REPORT.md",
+      "role": "이종 모델 적대적 교차 심사",
+      "bytes": 9867,
+      "sha256": "a03110ba2cd0741725efb8be8f8ace9a24f43c1de7f3604790e7023efff8d5e7"
+    },
+    {
+      "path": "docs/bonus/SORT_BENCHMARK.md",
+      "role": "보너스 3 정렬 실측 수치",
+      "bytes": 3892,
+      "sha256": "8f8a34676eda7f5dc643df3130207b431ff492320cd00d25c0299bdb651d5195"
+    }
+  ],
+  "verification": {
+    "generated_at": "2026-12-02 10:41:57",
+    "self_grader": {
+      "command": "python3 test/verify_b5_2.py",
+      "score": "100/100",
+      "exit_code": 0
+    },
+    "demo_runner": {
+      "command": "bash demo.sh --non-interactive",
+      "exit_code": 0
+    },
+    "static_rules": {
+      "forbidden_calls": "sorted(), list.sort(), heapq.nsmallest — AST 검사 0건",
+      "forbidden_libraries": "networkx, igraph, graphlib 등 그래프 전용 라이브러리 미사용",
+      "api_key_in_repo": "0건 (grep -rnE \"sk-cody-live-[0-9A-Za-z]\" .)"
+    }
+  }
+}
