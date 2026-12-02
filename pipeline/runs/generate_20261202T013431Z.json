@@ -1,0 +1,21 @@
+{
+  "generated_at": "20261202T013431Z",
+  "api_base": "https://copa.codyssey.kr/v1",
+  "runs": [
+    {
+      "model": "claude-sonnet-4",
+      "latency_s": 21.81,
+      "usage": {
+        "prompt_tokens": 7761,
+        "completion_tokens": 1601,
+        "total_tokens": 9362
+      },
+      "finish_reason": "end_turn",
+      "attempt": 1,
+      "task": "submission",
+      "drafts": [
+        "pipeline/drafts/submission/docs/SUBMISSION.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "generated_at": "20261202T013026Z",
+  "api_base": "https://copa.codyssey.kr/v1",
+  "runs": [
+    {
+      "model": "gpt-5.4-mini",
+      "latency_s": 9.62,
+      "usage": {
+        "prompt_tokens": 5333,
+        "completion_tokens": 1340,
+        "total_tokens": 6673
+      },
+      "finish_reason": "stop",
+      "attempt": 1,
+      "task": "readme",
+      "drafts": [
+        "pipeline/drafts/readme/README.md"
+      ]
+    }
+  ]
+}

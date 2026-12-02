@@ -1,0 +1,21 @@
+{
+  "generated_at": "20261202T013407Z",
+  "api_base": "https://copa.codyssey.kr/v1",
+  "runs": [
+    {
+      "model": "claude-sonnet-4",
+      "latency_s": 40.9,
+      "usage": {
+        "prompt_tokens": 7871,
+        "completion_tokens": 3000,
+        "total_tokens": 10871
+      },
+      "finish_reason": "length",
+      "attempt": 1,
+      "task": "diff_module",
+      "drafts": [
+        "pipeline/drafts/diff_module/minigit/diff.py"
+      ]
+    }
+  ]
+}
