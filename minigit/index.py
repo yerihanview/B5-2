@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Set
 
 #: 토큰 양끝에서 제거할 문장부호
 _TRIM_CHARS = " \t.,!?;:'\"()[]{}<>"
@@ -47,17 +47,21 @@ class InvertedIndex:
     Attributes:
         keyword_index: 키워드 토큰 → 커밋 hash 목록(색인 순서 유지).
         author_index: 정규화된 작성자 이름 → 커밋 hash 목록.
+        _keyword_sets: keyword_index의 중복 확인용 보조 집합.
+        _author_sets: author_index의 중복 확인용 보조 집합.
     """
 
     def __init__(self) -> None:
         self.keyword_index: Dict[str, List[str]] = {}
         self.author_index: Dict[str, List[str]] = {}
+        self._keyword_sets: Dict[str, Set[str]] = {}
+        self._author_sets: Dict[str, Set[str]] = {}
 
     def add_commit(self, commit_hash: str, message: str, author: str) -> None:
         """커밋 하나를 두 색인에 등록한다(커밋 생성 시 호출)."""
         for token in tokenize(message):
-            self._append(self.keyword_index, token, commit_hash)
-        self._append(self.author_index, normalize_text(author), commit_hash)
+            self._append(self.keyword_index, self._keyword_sets, token, commit_hash)
+        self._append(self.author_index, self._author_sets, normalize_text(author), commit_hash)
 
     def search_keyword(self, keyword: str) -> List[str]:
         """키워드가 메시지에 포함된 커밋 hash 목록을 돌려준다.
@@ -79,14 +83,17 @@ class InvertedIndex:
         return list(self.author_index.get(normalize_text(author), []))
 
     @staticmethod
-    def _append(table: Dict[str, List[str]], key: str, value: str) -> None:
-        """색인 목록에 값을 중복 없이 덧붙인다."""
+    def _append(table: Dict[str, List[str]], seen: Dict[str, Set[str]], key: str, value: str) -> None:
+        """색인 목록에 값을 중복 없이 덧붙인다(중복 확인은 보조 집합으로 O(1))."""
         bucket = table.get(key)
         if bucket is None:
             table[key] = [value]
+            seen[key] = {value}
             return
-        if value not in bucket:
+        known = seen[key]
+        if value not in known:
             bucket.append(value)
+            known.add(value)
 
     def stats(self) -> str:
         """색인 규모 요약 문자열(진단·시연용)."""

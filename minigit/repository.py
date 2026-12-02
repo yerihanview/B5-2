@@ -231,19 +231,23 @@ class Repository:
         return [self.commits[h] for h in graph_ancestors(self.commits, commit_hash)]
 
     def search_keyword(self, keyword: str) -> List[Commit]:
-        """키워드 역색인 검색 결과를 위상 순서로 돌려준다."""
+        """키워드 역색인 검색 결과를 커밋 생성 순서(부모 먼저)로 돌려준다."""
         hits = self.index.search_keyword(keyword)
         return self._ordered(hits)
 
     def search_author(self, author: str) -> List[Commit]:
-        """작성자 역색인 검색 결과를 위상 순서로 돌려준다."""
+        """작성자 역색인 검색 결과를 커밋 생성 순서(부모 먼저)로 돌려준다."""
         hits = self.index.search_author(author)
         return self._ordered(hits)
 
     def _ordered(self, hashes: List[str]) -> List[Commit]:
-        """hash 목록을 위상 순서(부모 먼저)로 정렬해 Commit 목록으로 바꾼다."""
-        wanted = set(hashes)
-        return [self.commits[h] for h in topological_order(self.commits) if h in wanted]
+        """역색인이 돌려준 hash 목록을 Commit 목록으로 바꾼다(해시맵 직접 조회, O(K)).
+
+        역색인은 커밋 생성 순서대로 hash를 쌓고, 커밋은 항상 기존 커밋만 부모로
+        가지므로 그 순서 자체가 "부모가 먼저" 조건을 만족한다. 따라서 검색 결과를
+        돌려줄 때 전체 커밋 그래프를 다시 위상 정렬할 필요가 없다(결과 수 K에 비례).
+        """
+        return [self.commits[h] for h in hashes]
 
     def branches_at(self, commit_hash: str) -> List[str]:
         """해당 커밋을 가리키는 브랜치 이름 목록."""

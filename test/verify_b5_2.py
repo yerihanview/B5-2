@@ -4,13 +4,13 @@
 `python3 test/verify_b5_2.py` 한 줄로 아래 9개 블록을 채점한다.
 100점이면 종료 코드 0, 아니면 1.
 
-  1. 산출물·정적 규칙            (15)  main.py/README/문서, sorted()·.sort()·그래프 라이브러리 0건
+  1. 산출물·정적 규칙            (14)  main.py/README/문서, sorted()·.sort()·그래프 라이브러리 0건
   2. 기본 명령·커밋 구조         (15)  INIT/BRANCH/SWITCH/COMMIT, hash 유일성, DAG 필드
   3. LOG 위상 정렬               (10)  부모가 자식보다 먼저, 전 커밋 포함
   4. LOG 정렬 옵션               (10)  --sort-by=date|author, 안정 정렬 구현
   5. PATH 최단 경로               (15)  무방향 BFS, 사전순 타이브레이크, No path
   6. ANCESTORS                   (10)  도달 가능한 모든 조상
-  7. 역색인                       (10)  keyword/author 색인, 대소문자 무시
+  7. 역색인                       (10)  keyword/author 색인, 대소문자 무시, 검색 O(결과 수)
   8. CLI 공통 규칙·오류           (5)   대소문자 무시, 따옴표, 표준 오류 문구, exit/quit
   9. 보너스 3종                   (10)  diff, 2-부모 merge, 정렬 성능 비교
 
@@ -581,10 +581,10 @@ def block_index(grader: Grader) -> None:
     index.add_commit("b2", "Fix payment bug", "Bob")
     index.add_commit("c3", "Login page styling", "Alice")
     keyword_ok = set(index.search_keyword("login")) == {"a1", "c3"} and index.search_keyword("none") == []
-    grader.check(7, 2, "keyword → commit_hash 역색인 조회", keyword_ok,
+    grader.check(7, 1, "keyword → commit_hash 역색인 조회", keyword_ok,
                  f"login={index.search_keyword('login')}")
     author_ok = set(index.search_author("alice")) == {"a1", "c3"} and set(index.search_author("Bob")) == {"b2"}
-    grader.check(7, 2, "author → commit_hash 역색인 조회(대소문자 무시)", author_ok)
+    grader.check(7, 1, "author → commit_hash 역색인 조회(대소문자 무시)", author_ok)
     grader.check(7, 1, "두 색인이 비어 있지 않음", bool(index.keyword_index) and bool(index.author_index))
 
     scenario = [
@@ -609,6 +609,47 @@ def block_index(grader: Grader) -> None:
     for message in ("alpha beta", "beta gamma", "gamma delta"):
         repo.commit(message)
     grader.check(7, 1, "검색 결과가 커밋 생성 순서(위상) 유지", [c.message for c in repo.search_keyword("beta")] == ["alpha beta", "beta gamma"])
+
+    # 검색 비용이 전체 커밋 수(V)가 아니라 결과 수(K)에 비례함을 직접 관측한다.
+    # (2차 검토 문제 1: _ordered가 검색할 때마다 전체 그래프를 다시 위상 정렬하던 문제)
+    import minigit.repository as repository_module
+
+    bulk = Repository()
+    bulk.init("Bulk")
+    for index_no in range(2000):
+        bulk.commit(f"filler number {index_no}")
+    for occurrence in range(3):
+        bulk.commit(f"needle occurrence {occurrence}")
+
+    calls = {"topological": 0, "lookups": 0}
+
+    class CountingCommits(dict):
+        """commits 딕셔너리 조회 횟수를 세는 대역(검색이 몇 개를 건드리는지 관측)."""
+
+        def __getitem__(self, key):
+            calls["lookups"] += 1
+            return dict.__getitem__(self, key)
+
+    original_topological = repository_module.topological_order
+
+    def counting_topological(commits):
+        calls["topological"] += 1
+        return original_topological(commits)
+
+    repository_module.topological_order = counting_topological
+    bulk.commits = CountingCommits(bulk.commits)
+    try:
+        found = bulk.search_keyword("needle")
+    finally:
+        repository_module.topological_order = original_topological
+    efficient = (
+        [commit.message for commit in found] == [f"needle occurrence {i}" for i in range(3)]
+        and calls["topological"] == 0
+        and calls["lookups"] <= 10
+    )
+    grader.check(7, 2, "검색이 전체 커밋(V)이 아니라 결과 수(K)만 조회", efficient,
+                 f"커밋 2003개·결과 3개: 위상정렬 호출 {calls['topological']}회, "
+                 f"dict 조회 {calls['lookups']}회")
 
 
 # ── 블록 8: CLI 규칙·오류 ──────────────────────────────────────────────────

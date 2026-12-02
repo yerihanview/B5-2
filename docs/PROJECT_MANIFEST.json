@@ -38,8 +38,8 @@
     {
       "path": "README.md",
       "role": "프로젝트 개요·설계 결정·요구 충족 매트릭스",
-      "bytes": 14086,
-      "sha256": "ecc587ccc3f375a1ef703b7f51a958a88eea0328acf161bc704db0965d91198b"
+      "bytes": 14943,
+      "sha256": "822a8f23d084de1f7e8e4cc2e03bac424212ace85ebfc8c54174119762b73917"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -68,8 +68,8 @@
     {
       "path": "minigit/repository.py",
       "role": "저장소·브랜치·HEAD·merge",
-      "bytes": 12059,
-      "sha256": "5a206d5e6a3d9206e6052d26f336982e77fe2a111f3a3b6abddac82f39923e41"
+      "bytes": 12391,
+      "sha256": "07c954fb61d8fee8141c32b7b7d0423f590f55c9999e28af9049cc7a9fcaeefe"
     },
     {
       "path": "minigit/sorting.py",
@@ -80,14 +80,14 @@
     {
       "path": "minigit/index.py",
       "role": "역색인",
-      "bytes": 4293,
-      "sha256": "e5ab506152beed6718dbed80947c44f7ff27cfa8df16d922a8091597df88c8c3"
+      "bytes": 4740,
+      "sha256": "03e35a95f64a58fa8607294c04caec531309442be3f306be51898ff479856be4"
     },
     {
       "path": "minigit/graph.py",
       "role": "위상 정렬·BFS 최단 경로·조상",
-      "bytes": 8210,
-      "sha256": "fcb53e97d8b36b3d29487ae2225df7fb788c30da3425268fdf32cbd9d4feface"
+      "bytes": 10862,
+      "sha256": "bf5500c90aa2a18f3705b03ad1035021c51dbf64a74794f142e041ce30bbd73a"
     },
     {
       "path": "minigit/diff.py",
@@ -110,14 +110,14 @@
     {
       "path": "test/verify_b5_2.py",
       "role": "100점 무인 채점기",
-      "bytes": 33505,
-      "sha256": "39808dc7362a2202859a4d21eb53a207b11e68f77c812d98ab1d66210dae5cb6"
+      "bytes": 35203,
+      "sha256": "1c0f63c17ee45d697d3ee7060932c6610ae3154d24064aab7e72c13cf0ccbd12"
     },
     {
       "path": "test/INTERNAL_TEST_REPORT.md",
       "role": "내부 검증 기록",
-      "bytes": 5172,
-      "sha256": "b26b260176ab8227a6ac9aa07e9e0cbc624d3198fbf780d3b60dcc5effc87674"
+      "bytes": 5206,
+      "sha256": "b6d8320c6a0527e8580d87178e126bfdd8c1b9df62987aa7923079c0f0350727"
     },
     {
       "path": "bonus/run_benchmark.py",
@@ -176,8 +176,8 @@
     {
       "path": "docs/AUDIT_REPORT.md",
       "role": "이종 모델 적대적 교차 심사",
-      "bytes": 9867,
-      "sha256": "a03110ba2cd0741725efb8be8f8ace9a24f43c1de7f3604790e7023efff8d5e7"
+      "bytes": 12852,
+      "sha256": "b033172f59083e421f6d00bb110334096adf5b19490a4f2cf3d9db653c14af9e"
     },
     {
       "path": "docs/audit/round1_gpt-5-mini_20261202T103755.md",
@@ -205,7 +205,7 @@
     }
   ],
   "verification": {
-    "generated_at": "2026-12-02 10:43:00",
+    "generated_at": "2026-12-02 12:33:34",
     "self_grader": {
       "command": "python3 test/verify_b5_2.py",
       "score": "100/100",

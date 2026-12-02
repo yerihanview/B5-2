@@ -22,7 +22,7 @@
 | 4 | LOG 정렬 옵션 + 안정 정렬 검증 | 10 | PASS |
 | 5 | PATH(최단·사전순 타이브레이크·`No path`) | 15 | PASS |
 | 6 | ANCESTORS(독립 도달성 대조) | 10 | PASS |
-| 7 | 역색인(keyword/author) | 10 | PASS |
+| 7 | 역색인(keyword/author, 검색은 결과 수 K에 비례) | 10 | PASS |
 | 8 | CLI 규칙·오류 문구 표준 목록 | 6 | PASS |
 | 9 | 보너스 3종(diff·merge·benchmark) | 10 | PASS |
 | **합계** | | **100** | **ALL PASS** |
