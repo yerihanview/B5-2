@@ -132,10 +132,16 @@
       "sha256": "7feb5f0bf1c1ed6d9ca5683a3c655945f4e59628a6938510ccb741e2fc39595a"
     },
     {
+      "path": "pipeline/cross_audit.py",
+      "role": "이종 모델 적대적 교차 심사 러너",
+      "bytes": 5102,
+      "sha256": "09f6f487fdac6238d6baa3ec534d97987d20fb3add10351fe440c1c3e5c355d1"
+    },
+    {
       "path": "pipeline/build_manifest.py",
       "role": "매니페스트 생성기",
-      "bytes": 6683,
-      "sha256": "dd47008254311093e38174051c94725965a644aba890cce61093419d9d6de6f7"
+      "bytes": 7019,
+      "sha256": "69a1f4e550bc70396ffb1479361e162746697b5ca061cabaae909bd156a7668d"
     },
     {
       "path": "docs/MISSION.md",
@@ -174,6 +180,24 @@
       "sha256": "a03110ba2cd0741725efb8be8f8ace9a24f43c1de7f3604790e7023efff8d5e7"
     },
     {
+      "path": "docs/audit/round1_gpt-5-mini_20261202T103755.md",
+      "role": "심사 원문 1라운드",
+      "bytes": 10851,
+      "sha256": "a0261833bdf2f38b06b12b862bf5011a42772bc749fbe8b8f0122ba7e2bc6ef1"
+    },
+    {
+      "path": "docs/audit/round2_gpt-5-mini_20261202T103907.md",
+      "role": "심사 원문 2라운드",
+      "bytes": 11908,
+      "sha256": "e66a2d3359bf24bbfb444a7597435c49dd187377b18963ad573b940019d2ac0b"
+    },
+    {
+      "path": "docs/audit/round3_gpt-5-mini_20261202T104005.md",
+      "role": "심사 원문 3라운드",
+      "bytes": 12312,
+      "sha256": "a3e606dce2cdc09456389d12fcc20545945524e595a61bd7cc9bb6a722c5eb43"
+    },
+    {
       "path": "docs/bonus/SORT_BENCHMARK.md",
       "role": "보너스 3 정렬 실측 수치",
       "bytes": 3892,
@@ -181,7 +205,7 @@
     }
   ],
   "verification": {
-    "generated_at": "2026-12-02 10:41:57",
+    "generated_at": "2026-12-02 10:43:00",
     "self_grader": {
       "command": "python3 test/verify_b5_2.py",
       "score": "100/100",

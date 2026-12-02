@@ -41,6 +41,7 @@ ARTIFACTS = [
     ("test/INTERNAL_TEST_REPORT.md", "내부 검증 기록"),
     ("bonus/run_benchmark.py", "보너스 3 실측 러너"),
     ("pipeline/generate.py", "무인 초안 생성 파이프라인"),
+    ("pipeline/cross_audit.py", "이종 모델 적대적 교차 심사 러너"),
     ("pipeline/build_manifest.py", "매니페스트 생성기"),
     ("docs/MISSION.md", "미션 원문(텍스트)"),
     ("docs/ORDER_SHEET.md", "내부 작업 지시서(DoD 9대)"),
@@ -48,6 +49,9 @@ ARTIFACTS = [
     ("docs/SUBMISSION.md", "제출 서약·산출물 링크"),
     ("docs/DEMO_SCENARIO.md", "자동·수동 시연 절차"),
     ("docs/AUDIT_REPORT.md", "이종 모델 적대적 교차 심사"),
+    ("docs/audit/round1_gpt-5-mini_20261202T103755.md", "심사 원문 1라운드"),
+    ("docs/audit/round2_gpt-5-mini_20261202T103907.md", "심사 원문 2라운드"),
+    ("docs/audit/round3_gpt-5-mini_20261202T104005.md", "심사 원문 3라운드"),
     ("docs/bonus/SORT_BENCHMARK.md", "보너스 3 정렬 실측 수치"),
 ]
 
