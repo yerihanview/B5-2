@@ -30,16 +30,24 @@ for arg in "$@"; do
     esac
 done
 
-if command -v python3 >/dev/null 2>&1; then
-    PYTHON=python3
-elif command -v python >/dev/null 2>&1; then
-    PYTHON=python
-else
-    echo "[FAIL] Python 3가 필요합니다." >&2
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# README의 최소 지원 버전(Python 3.10)을 실제로 확인한다.
+PYTHON=""
+for candidate in "${MINIGIT_PYTHON:-}" "$SCRIPT_DIR/.venv/bin/python" python3 python python3.15 python3.14 python3.13 python3.12 python3.11 python3.10; do
+    [ -n "$candidate" ] || continue
+    if command -v "$candidate" >/dev/null 2>&1 &&
+       "$candidate" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
+        PYTHON="$candidate"
+        break
+    fi
+done
+if [ -z "$PYTHON" ]; then
+    echo "[FAIL] Python 3.10 이상이 필요합니다. 현재 PATH에서 호환 버전을 찾지 못했습니다." >&2
+    echo "Python 3.10 이상을 설치하거나 활성화한 후 bash demo.sh를 다시 실행하세요." >&2
+    echo "직접 지정: MINIGIT_PYTHON=/path/to/python3.12 bash demo.sh" >&2
     exit 1
 fi
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
 WORK_DIR="$(mktemp -d 2>/dev/null || mktemp -d -t b5_2_demo)"
@@ -108,7 +116,7 @@ printf "${BOLD}${CYAN}==========================================================
 printf "${BOLD}${CYAN} 🌿 B5-2 CLI Mini Git — 커밋 그래프 · 위상 정렬 · 역색인 시연${NC}\n"
 printf "${BOLD}${CYAN}    표준 정렬 API 없이 직접 구현한 DAG 기반 버전 관리${NC}\n"
 printf "${BOLD}${CYAN}======================================================================${NC}\n"
-printf "  Python : %s\n" "$($PYTHON --version 2>&1)"
+printf "  Python : %s\n" "$("$PYTHON" --version 2>&1)"
 printf "  임시 작업 경로: %s\n" "$WORK_DIR"
 
 pause_step
