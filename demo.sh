@@ -65,7 +65,23 @@ step_banner() {
 
 # REPL에 명령 묶음을 표준입력으로 넣고 출력을 그대로 보여 준다.
 run_commands() {
-    printf '%s\n' "$1" | "$PYTHON" main.py
+    printf '%s\n' "$1" | "$PYTHON" -c '
+import sys
+from minigit.cli import run_repl
+
+class EchoInput:
+    def __init__(self, stream):
+        self.stream = stream
+
+    def readline(self):
+        line = self.stream.readline()
+        if line:
+            print(line.rstrip("\\n"), flush=True)
+        return line
+
+sys.stdin = EchoInput(sys.stdin)
+sys.exit(run_repl())
+'
 }
 
 # 같은 명령 묶음을 조용히 실행해 출력만 잡는다(해시 추출용).
