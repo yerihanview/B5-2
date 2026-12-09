@@ -63,7 +63,7 @@ step_banner() {
     printf "${BOLD}${CYAN}======================================================================${NC}\n"
 }
 
-# REPL에 명령 묶음을 표준입력으로 넣고 출력을 그대로 보여 준다.
+# REPL에 명령 묶음을 전달하고, 각 입력 명령과 실행 결과를 순서대로 보여 준다.
 run_commands() {
     printf '%s\n' "$1" | "$PYTHON" -c '
 import sys
@@ -76,7 +76,7 @@ class EchoInput:
     def readline(self):
         line = self.stream.readline()
         if line:
-            print(line.rstrip("\\n"), flush=True)
+            print(line, end="", flush=True)
         return line
 
 sys.stdin = EchoInput(sys.stdin)
