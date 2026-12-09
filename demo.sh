@@ -7,7 +7,6 @@
 #   Step 3  기존 DAG 확장 — SETUSER + LOG --sort-by=author
 #   Step 4  그래프 탐색 — PATH(무방향 최단 경로·사전순 타이브레이크), ANCESTORS
 #   Step 5  역색인 검색 — SEARCH
-#   이후 보너스 시연 및 자체 채점
 #
 # 사용법:
 #   bash demo.sh                     # 엔터(Enter)를 누르며 명령 하나씩 진행
@@ -53,11 +52,7 @@ cd "$SCRIPT_DIR"
 
 # 하나의 Repository를 시연 종료까지 유지한다.
 "$PYTHON" - "$INTERACTIVE" <<'PY_DEMO'
-import json
-import subprocess
 import sys
-import tempfile
-from pathlib import Path
 
 from minigit.cli import execute, split_command
 from minigit.repository import Repository
@@ -91,7 +86,7 @@ def banner(title):
 
 def run(number, command, description):
     pause(f"[{number}] {description}")
-    print(f"\n[{number}] mini-git> {command}", flush=True)
+    print(f"[{number}] mini-git> {command}", flush=True)
     result = execute(repo, split_command(command))
     if result:
         print(result, flush=True)
@@ -135,19 +130,6 @@ def main():
     run("5-2", "SEARCH --author=Bob", "작성자가 Bob인 커밋 검색")
     run("5-3", 'SEARCH "payment bug"', "payment와 bug가 모두 포함된 커밋 검색")
 
-    banner("보너스 시연")
-    with tempfile.TemporaryDirectory(prefix="b5_2_demo_") as work:
-        before = Path(work) / "before.txt"
-        after = Path(work) / "after.txt"
-        before.write_text("alpha\nbeta\ngamma\ndelta\n", encoding="utf-8")
-        after.write_text("alpha\nbeta\nGAMMA\ndelta\nepsilon\n", encoding="utf-8")
-        run("B-1", f"DIFF {json.dumps(str(before))} {json.dumps(str(after))}", "두 텍스트 파일의 줄 단위 차이 비교")
-        run("B-2", "BENCHMARK", "정렬 알고리즘별 실행 시간 비교")
-
-    banner("자체 검증 — 별도 프로세스")
-    pause("자동 검증 실행 및 채점 결과 확인")
-    print(f"> {sys.executable} test/verify_b5_2.py", flush=True)
-    subprocess.run([sys.executable, "test/verify_b5_2.py"], check=True)
     banner("시연 완료")
 
 try:
