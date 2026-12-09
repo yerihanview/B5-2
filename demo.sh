@@ -62,6 +62,11 @@ from pathlib import Path
 from minigit.cli import execute, split_command
 from minigit.repository import Repository
 
+# Colors apply only to terminal output; redirected logs remain plain text.
+BLUE = "\033[94m" if sys.stdout.isatty() else ""
+YELLOW = "\033[93m" if sys.stdout.isatty() else ""
+RESET = "\033[0m" if sys.stdout.isatty() else ""
+
 repo = Repository()
 terminal = None
 if sys.argv[1] == "1":
@@ -72,17 +77,17 @@ if sys.argv[1] == "1":
 
 def pause(description):
     if terminal is not None:
-        print(f"\n▶ [Enter] {description}", flush=True)
+        print(f"\n{YELLOW}▶ [Enter] {description}{RESET}", flush=True)
     else:
-        print(f"\n▶ {description}", flush=True)
+        print(f"\n{YELLOW}▶ {description}{RESET}", flush=True)
     if terminal is not None:
         if not terminal.readline():
             raise SystemExit(0)
 
 def banner(title):
-    print("\n" + "=" * 70)
+    print("\n" + BLUE + "=" * 70)
     print(title)
-    print("=" * 70, flush=True)
+    print("=" * 70 + RESET, flush=True)
 
 def run(number, command, description):
     pause(f"[{number}] {description}")
