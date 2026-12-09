@@ -14,7 +14,91 @@ for(const [k,i] of [['main',s.m],['feature',s.f]]){if(i===null)continue;let [x,y
 return out+'</svg>'}
 function table(d,old,focus=[]){return '<table><thead><tr><th>키</th><th>커밋 해시 목록</th></tr></thead><tbody>'+Object.entries(d).map(([k,v])=>'<tr class="'+(focus.includes(k)||JSON.stringify(v)!==JSON.stringify(old[k])?'changed':'')+'"><td>'+esc(k)+'</td><td>'+v.map(esc).join(', ')+'</td></tr>').join('')+'</tbody></table>'}
 function chips(a){return '<div class="chips">'+a.map(i=>'<span>'+H[i]+'<small>'+A[i]+' · '+esc(i===3?'Merge':M[i])+'</small></span>').join('')+'</div>'}
-function mount(el){const j=R.findIndex(r=>r[0]===el.dataset.step);if(j<0)return;const [id,cmd,title,desc,s]=R[j],b=j?R[j-1][4]:d0,trace=T[id]||[['실행 전','기존 저장소 상태',[]],['실행 후',desc,[]]];let step=0;
+
+/* Dedicated learning diagrams for the five pilot commands. */
+const pilotIds=new Set(['1-8','3-5','4-1','4-3','5-3']);
+const names=['Initial','Dashboard','Login','Merge','Design','Payment'];
+function panel(title,body,cls=''){return '<section class="dv-panel '+cls+'"><h5>'+esc(title)+'</h5>'+body+'</section>'}
+function token(i,cls=''){return '<span class="dv-token '+cls+'"><b>'+H[i]+'</b><small>'+names[i]+' · '+A[i]+'</small></span>'}
+function lineTokens(arr,cls=''){return '<div class="dv-token-row">'+(arr.length?arr.map(i=>token(i,cls)).join(''):'<span class="dv-empty">비어 있음</span>')+'</div>'}
+function arrow(){return '<div class="dv-down" aria-hidden="true">↓</div>'}
+function graphPilot(n,opts={}){
+const xy=[[250,330],[115,230],[385,230],[250,130],[250,30],[440,30]];
+const active=opts.active||[],dist=opts.dist||{},selected=opts.selected||[],fresh=opts.fresh||[],id=opts.id||'p',nodes=opts.nodes||Array.from({length:n},(_,i)=>i),pos=opts.xy||xy,top=opts.top??(n===4?75:n===3?175:0),height=opts.height??(390-top);
+let svg='<svg class="dv-graph" role="img" aria-label="커밋 관계도" viewBox="0 '+top+' 500 '+height+'"><defs>';
+for(const [k,c] of [['gray','#94a3b8'],['green','#16a34a'],['blue','#2563eb']])svg+='<marker id="'+id+k+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="'+c+'"/></marker>';
+svg+='</defs>';
+for(const i of nodes)for(const p of P[i])if(nodes.includes(p)){const [x,y]=pos[i],[u,v]=pos[p],sel=selected.some(e=>e.includes(i)&&e.includes(p)),green=sel||fresh.includes(i),c=green?'#16a34a':'#94a3b8';const dx=u-x,dy=v-y,len=Math.hypot(dx,dy),ax=x+dx/len*29,ay=y+dy/len*29,bx=u-dx/len*29,by=v-dy/len*29;svg+='<path d="M'+ax+' '+ay+' L'+bx+' '+by+'" stroke="'+c+'" stroke-width="'+(sel?4:green?2.5:1.6)+'" fill="none" '+(opts.undirected?'':'marker-end="url(#'+id+(green?'green':'gray')+')"')+'/>'}
+for(const i of nodes){let [x,y]=pos[i],cl=fresh.includes(i)||opts.final&&active.includes(i)?'green':active.includes(i)?'blue':'gray',color=cl==='green'?'#16a34a':cl==='blue'?'#2563eb':'#94a3b8',fill=cl==='green'?'#eaf8ee':cl==='blue'?'#eaf2ff':'#f8fafc';
+svg+='<rect x="'+(x-100)+'" y="'+(y-25)+'" width="200" height="50" rx="8" fill="'+fill+'" stroke="'+color+'" stroke-width="'+(cl==='gray'?1.2:2)+'"/><text x="'+x+'" y="'+(y-5)+'" text-anchor="middle" font-family="monospace" font-size="15" font-weight="600" fill="#172033">'+H[i]+'</text><text x="'+x+'" y="'+(y+13)+'" text-anchor="middle" font-size="12" fill="#526175">'+names[i]+' · '+A[i]+'</text>';
+if(Object.hasOwn(dist,i)){svg+='<circle cx="'+(x+96)+'" cy="'+(y-24)+'" r="13" fill="'+color+'"/><text x="'+(x+96)+'" y="'+(y-19)+'" font-size="14" font-weight="bold" fill="white" text-anchor="middle">'+dist[i]+'</text>'}}
+if(opts.refs){for(const [label,i,side] of opts.refs){const [x,y]=pos[i],lx=side==='left'?x-82:x+82,ly=y-39;svg+='<text x="'+lx+'" y="'+ly+'" font-size="12" font-weight="600" text-anchor="middle" fill="#2563eb">'+label+'</text><path d="M'+lx+' '+(ly+4)+' V'+(y-26)+'" stroke="#2563eb" stroke-width="1.5" marker-end="url(#'+id+'blue)"/>'}}
+return svg+'</svg>';
+}
+function indexDiagram(entries,focus=[]){return '<div class="dv-index-diagram">'+entries.map(([key,ids])=>'<div class="dv-index-row '+(focus.includes(key)?'dv-highlight':'')+'"><span class="dv-key">'+esc(key)+'</span><span class="dv-link">→</span><div class="dv-postings">'+ids.map(i=>'<code>'+H[i]+'</code>').join('')+'</div></div>').join('')+'</div>'}
+function mergePilot(el){
+let step=0;
+const before=graphPilot(3,{id:'mb',refs:[['HEAD → main',1,'left'],['feature',2,'right']]});
+const after=graphPilot(4,{id:'ma',fresh:[3],refs:[['HEAD → main',3,'left'],['feature',2,'right']]});
+function draw(){return '<div class="dv-pair">'+panel('실행 전 · 3개 노드',before)+panel('실행 후 · 4개 노드',after)+'</div>'+ '<div class="dv-metrics"><div><small>커밋</small><b>3 → 4</b></div><div><small>부모 간선</small><b>2 → 4</b></div><div><small>키워드</small><b>7 → 10</b></div></div>'+
+panel('main 참조의 이동','<div class="dv-ref-flow">'+token(1)+'<span>→</span>'+token(3,'green')+'</div><p class="dv-caption">feature는 '+H[2]+'에 그대로 남는다.</p>')+
+panel('병합 커밋의 두 부모',lineTokens([1,2])+arrow()+lineTokens([3],'green')+'<p class="dv-caption">부모 배열의 순서: main, feature. DAG 화살표는 자식 → 부모.</p>')+
+panel('키워드 역색인 변경',indexDiagram([['merge',[3]],['branch',[3]],['into',[3]],['feature',[2,3]],['main',[1,3]]],['merge','branch','into','feature','main']))+
+panel('작성자 역색인 변경',indexDiagram([['alice',[0,1,2,3]]],['alice']));}
+el.innerHTML='<div class="dv-title"><div><small>1-8 · MERGE</small><h4>두 브랜치를 하나의 병합 노드로 연결</h4></div></div>'+draw();
+}
+function sortPilot(el){
+const stages=[
+['입력','위상 정렬된 6개 커밋을 입력으로 받는다.',[[0,1,2,3,4,5]]],
+['첫 분할','3개씩 두 구간으로 나눈다.',[[0,1,2],[3,4,5]]],
+['두 번째 분할','각 구간을 다시 2개와 1개로 나눈다.',[[0,1],[2],[3,4],[5]]],
+['리프','원소 하나까지 분할한다.',[[0],[1],[2],[3],[4],[5]]],
+['하위 병합','왼쪽의 Alice 두 개는 날짜 순서를 유지한다. 오른쪽 Merge(Alice)는 Design(Zoe)보다 앞선다.',[[0,1],[2],[3,4],[5]]],
+['구간 병합','오른쪽 구간에서 Bob이 Zoe보다 앞에 삽입된다.',[[0,1,2],[3,5,4]]],
+['최종 병합','Alice 네 개 → Bob → Zoe. DAG는 바뀌지 않는다.',[[0,1,2,3,5,4]]]];
+let step=0;
+function tree(){const levels=[[[0,1,2,3,4,5]],[[0,1,2],[3,4,5]],[[0,1],[2],[3,4],[5]],[[0],[1],[2],[3],[4],[5]],[[0,1],[2],[3,4],[5]],[[0,1,2],[3,5,4]],[[0,1,2,3,5,4]]];const ys=[24,116,208,300,392,484,576];let svg='<svg class="dv-sort" viewBox="0 0 660 654" role="img" aria-label="병합 정렬 분할과 병합 트리">';
+const spans=levels.map(l=>{let k=0;return l.map(g=>{const x=12+k*108,w=g.length*108-8;k+=g.length;return {x,w,g}})});
+for(let l=1;l<levels.length;l++){const prev=spans[l-1],cur=spans[l];for(const a of prev)for(const b of cur)if(Math.max(a.x,b.x)<Math.min(a.x+a.w,b.x+b.w)){const ax=a.x+a.w/2,bx=b.x+b.w/2,y=ys[l-1]+60,v=ys[l];svg+='<path d="M'+ax+' '+y+' V'+((y+v)/2)+' H'+bx+' V'+v+'" stroke="'+(l<=step?'#64748b':'#dce3ec')+'" fill="none" stroke-width="1.4"/>'}}
+for(let l=0;l<levels.length;l++)for(const {x,w,g} of spans[l]){svg+='<rect x="'+x+'" y="'+ys[l]+'" width="'+w+'" height="60" rx="7" fill="'+(l===step?'#eff6ff':'#f8fafc')+'" stroke="'+(l===step?'#2563eb':'#cbd5e1')+'" stroke-width="'+(l===step?2:1)+'" opacity="'+(l>step?.38:1)+'"/>';g.forEach((i,k)=>{const xx=x+50+k*108,cc=i===4?'#b45309':i===5?'#15803d':'#1d4ed8';svg+='<g opacity="'+(l>step?.38:1)+'"><text x="'+xx+'" y="'+(ys[l]+23)+'" text-anchor="middle" font-size="12" font-weight="bold" fill="'+cc+'">'+A[i]+'</text><text x="'+xx+'" y="'+(ys[l]+43)+'" text-anchor="middle" font-size="11" font-family="monospace" fill="#334155">'+H[i]+'</text></g>'})}return svg+'</svg>'}
+function body(){return panel('분할 → 병합 트리',tree())+panel('현재 구간', '<div class="dv-groups">'+stages[step][2].map(g=>'<div>'+lineTokens(g,step>=4?'green':'')+'</div>').join('')+'</div>')+ (step>=5?panel('순서가 바뀌는 이유','<div class="dv-ref-flow">'+token(4,'orange')+'<span>↔</span>'+token(5,'green')+'</div><p class="dv-caption">Bob &lt; Zoe → Bob이 먼저 출력된다.</p>'):'')}
+mountSteps(el,'3-5 · LOG --sort-by=author','작성자 기준 병합 정렬',stages,()=>body(),s=>step=s);
+}
+function bfsPilot(el){
+let step=0;
+const stages=[['출발점 등록','Dashboard의 distance는 0이다.'],['거리 1 탐색','부모 Initial과 자식 Merge를 발견한다.'],['거리 2 탐색','Login과 Design을 발견한다. Login의 최단 거리는 2다.'],['동일 거리 경로 비교','두 후보의 두 번째 해시를 비교한다. 47b5033a가 6c144bbc보다 앞선다.'],['직전 노드로 경로 복원','도착점부터 parent_of를 역추적하고 목록을 뒤집는다.']];
+const layers=[[1],[0,3],[2,4]], ds={1:0,0:1,3:1,2:2,4:2};
+function body(){const visible=layers.slice(0,Math.min(step+1,3)).flat(),active=step===4?[1,0,2]:visible,dist=Object.fromEntries(visible.map(i=>[i,ds[i]])),pos=[[250,365],[115,265],[385,265],[250,165],[250,65],[440,65]];
+let out=panel('무방향 그래프 · 거리별 탐색',graphPilot(6,{id:'bf',nodes:[0,1,2,3,4],xy:pos,top:0,height:420,active,dist,undirected:true,final:step===4,selected:step===4?[[1,0],[0,2]]:[]})+'<p class="dv-caption">Bob은 거리 3이므로 생략했다. 숫자는 출발점으로부터의 거리다.</p>');
+out+=panel('layers / distance',layers.slice(0,Math.min(step+1,3)).map((l,i)=>'<div class="dv-layer"><b>거리 '+i+'</b>'+lineTokens(l)+'</div>').join(''));
+if(step>=3)out+=panel('최단 경로 후보', '<div class="dv-path"><small>후보 ① · Merge 경유</small>'+lineTokens([1,3,2],'orange')+'</div><div class="dv-path"><small>후보 ② · Initial 경유 · 선택</small>'+lineTokens([1,0,2],'green')+'</div>');
+if(step>=4)out+=panel('parent_of · 최종 경로의 포인터',indexDiagram([[H[2],[0]],[H[0],[1]]],[H[2],H[0]])+'<p class="dv-caption">'+H[1]+' → None</p>'+arrow()+lineTokens([1,0,2],'green'));
+return out}
+mountSteps(el,'4-1 · PATH','BFS 최단 경로 탐색',stages,()=>body(),s=>step=s);
+}
+function dfsPilot(el){
+let step=0;
+const stages=[['초기화','Merge를 stack에 넣는다. found는 비어 있다.'],['Merge pop','두 부모를 found와 stack에 등록한다.'],['Login pop','LIFO로 Login을 먼저 꺼내 Initial을 발견한다.'],['Initial pop','부모가 없으므로 추가하지 않는다.'],['Dashboard pop','Initial은 이미 found에 있으므로 중복 등록하지 않는다.'],['위상 순서로 출력','found에 포함된 노드만 전체 위상 순서에서 추출한다.']];
+const stack=[[3],[1,2],[1,0],[1],[],[]],found=[[],[1,2],[1,2,0],[1,2,0],[1,2,0],[1,2,0]];
+function body(){return panel('부모 방향만 탐색',graphPilot(4,{id:'df',active:step===0?[3]:found[step],final:step>0,selected:step>0?[[3,1],[3,2],...(step>1?[[2,0]]:[]),...(step>3?[[1,0]]:[])]:[]})+'<p class="dv-caption">Zoe와 Bob은 후손이므로 탐색 대상에서 제외된다.</p>')+
+'<div class="dv-pair">'+panel('stack · 마지막 원소부터 pop','<div class="dv-stack">'+(stack[step].length?stack[step].slice().reverse().map((i,k)=>'<div class="'+(k===0?'dv-top':'')+'">'+(k===0?'<small>TOP ↓</small>':'')+token(i)+'</div>').join(''):'<span class="dv-empty">비어 있음</span>')+'</div>')+panel('found · 중복 방지',lineTokens(found[step],'green'))+'</div>'+
+(step===5?panel('최종 출력 · 부모 먼저',lineTokens([0,1,2],'green')):'')}
+mountSteps(el,'4-3 · ANCESTORS','DFS 조상 탐색과 스택',stages,()=>body(),s=>step=s);
+}
+function searchPilot(el){
+let step=0;
+const stages=[['검색어 토큰화','payment와 bug 두 단어로 분리한다.'],['역색인 조회','각 키의 해시 목록을 가져온다.'],['교집합 계산','두 목록에 모두 포함된 해시만 남긴다.'],['Commit 객체 조회','commits[hash]로 Bob의 커밋을 직접 조회한다.']];
+function body(){let out=panel('검색어 → 토큰','<div class="dv-query">SEARCH "payment bug"</div>'+arrow()+'<div class="dv-pair"><div class="dv-word">payment</div><div class="dv-word">bug</div></div>');
+if(step>=1)out+=panel('키워드 역색인',indexDiagram([['payment',[5]],['bug',[5]]],['payment','bug']));
+if(step>=2)out+=panel('교집합 · AND','<svg viewBox="0 0 420 175" role="img" aria-label="두 색인 목록의 교집합"><circle cx="158" cy="87" r="80" fill="#dbeafe" fill-opacity=".65" stroke="#2563eb"/><circle cx="262" cy="87" r="80" fill="#dcfce7" fill-opacity=".65" stroke="#16a34a"/><path d="M210 26.2 A80 80 0 0 1 210 147.8 A80 80 0 0 1 210 26.2Z" fill="#86efac" fill-opacity=".45"/><text x="145" y="55" text-anchor="middle" font-size="14" fill="#1d4ed8">payment</text><text x="275" y="55" text-anchor="middle" font-size="14" fill="#15803d">bug</text><rect x="158" y="72" width="104" height="30" rx="5" fill="#f0fdf4" stroke="#16a34a"/><text x="210" y="92" text-anchor="middle" font-family="monospace" font-size="14" fill="#14532d">'+H[5]+'</text><text x="210" y="126" text-anchor="middle" font-size="12" fill="#15803d">교집합</text></svg>');
+if(step>=3)out+=panel('검색 결과','<div class="dv-result">'+token(5,'green')+'<p>Fix payment bug</p><small>author: Bob · parents: '+H[4]+'</small></div>');return out}
+mountSteps(el,'5-3 · SEARCH','복수 키워드 검색과 교집합',stages,()=>body(),s=>step=s);
+const d=index(6,false),ex=document.createElement('section');ex.className='dv-panel dv-practice';const options=Object.keys(d).map(k=>'<option>'+esc(k)+'</option>').join('');ex.innerHTML='<h5>직접 실습 · 두 키워드를 선택</h5><div class="dv-pair"><label>첫 키워드<select>'+options+'</select></label><label>둘째 키워드<select>'+options+'</select></label></div><div class="dv-practice-output" aria-live="polite"></div>';el.append(ex);const [a,b]=ex.querySelectorAll('select');a.value='add';b.value='feature';function update(){let l=d[a.value].map(h=>H.indexOf(h)),r=d[b.value].map(h=>H.indexOf(h)),hits=l.filter(i=>r.includes(i));ex.querySelector('.dv-practice-output').innerHTML='<div class="dv-pair">'+panel(a.value,lineTokens(l.map(i=>i),''))+panel(b.value,lineTokens(r,''))+'</div>'+arrow()+panel('교집합 · '+hits.length+'개',lineTokens(hits,'green'))}a.onchange=b.onchange=update;update();
+}
+function mountSteps(el,kicker,title,stages,body,set){let s=0;el.innerHTML='<div class="dv-title"><div><small>'+esc(kicker)+'</small><h4>'+esc(title)+'</h4></div><span class="dv-count"></span></div><div class="dv-progress" role="progressbar" aria-label="진행 단계" aria-valuemin="1" aria-valuemax="'+stages.length+'"><i></i></div><div class="dv-stage" aria-live="polite"></div><div class="dv-content"></div><div class="dv-controls"><button type="button" data-p>이전</button><button type="button" data-n>다음</button><button type="button" data-r>↺ 초기화</button></div>';function render(){set(s);el.querySelector('.dv-count').textContent=(s+1)+' / '+stages.length;el.querySelector('.dv-progress').setAttribute('aria-valuenow',s+1);el.querySelector('.dv-progress i').style.width=((s+1)/stages.length*100)+'%';el.querySelector('.dv-stage').innerHTML='<strong>'+esc(stages[s][0])+'</strong><p>'+esc(stages[s][1])+'</p>';el.querySelector('.dv-content').innerHTML=body();el.querySelector('[data-p]').disabled=s===0;el.querySelector('[data-n]').disabled=s===stages.length-1}el.querySelector('[data-p]').onclick=()=>{if(s>0)s--;render()};el.querySelector('[data-n]').onclick=()=>{if(s<stages.length-1)s++;render()};el.querySelector('[data-r]').onclick=()=>{s=0;render()};render()}
+function mountPilot(el){const id=el.dataset.step;if(!pilotIds.has(id))return false;el.classList.add('dv-pilot');if(id==='1-8')mergePilot(el);if(id==='3-5')sortPilot(el);if(id==='4-1')bfsPilot(el);if(id==='4-3')dfsPilot(el);if(id==='5-3')searchPilot(el);return true}
+
+function mount(el){if(mountPilot(el))return;const j=R.findIndex(r=>r[0]===el.dataset.step);if(j<0)return;const [id,cmd,title,desc,s]=R[j],b=j?R[j-1][4]:d0,trace=T[id]||[['실행 전','기존 저장소 상태',[]],['실행 후',desc,[]]];let step=0;
 el.classList.add('demo-widget');el.innerHTML='<h4>인터랙티브 · '+id+'</h4><div class="demo-frame" aria-live="polite"></div><div class="demo-controls"><button type="button" data-prev>이전</button><button type="button" data-next>다음</button><button type="button" data-reset>초기화</button><span data-count></span></div><details><summary>키워드·작성자 역색인 전체 보기</summary><div class="demo-index"></div></details>';
 const frame=el.querySelector('.demo-frame'),idx=el.querySelector('.demo-index');
 function render(){const read=!!T[id],now=read?s:step===0?b:s,t=trace[step],hi=t[2]||[],edges=id==='4-1'&&step===4?[[1,0],[0,2]]:id==='4-2'&&step===4?[[0,2],[2,3]]:[];
