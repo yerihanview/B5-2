@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# B5-2 CLI Mini Git — 평가자용 대화형 시연 러너
+# B5-2 CLI Mini Git — 연속 저장소 대화형 시연 러너
 #
 #   Step 1  기본 명령 — INIT / COMMIT / BRANCH / SWITCH / MERGE
 #   Step 2  LOG — 부모가 먼저 나오는 위상 정렬 + --sort-by=date
@@ -9,7 +9,7 @@
 #   Step 5  검색·보너스 — SEARCH, DIFF, BENCHMARK + 자체 채점 100점
 #
 # 사용법:
-#   bash demo.sh                     # 엔터(Enter)를 누르며 한 단계씩 진행
+#   bash demo.sh                     # 엔터(Enter)를 누르며 명령 하나씩 진행
 #   bash demo.sh --non-interactive   # 무인 스모크 테스트 (CI/자동 검증용)
 # ==============================================================================
 set -e
@@ -50,158 +50,103 @@ fi
 
 cd "$SCRIPT_DIR"
 
-WORK_DIR="$(mktemp -d 2>/dev/null || mktemp -d -t b5_2_demo)"
-cleanup() { rm -rf "$WORK_DIR"; }
-trap cleanup EXIT INT TERM
-
-pause_step() {
-    echo ""
-    if [ "$INTERACTIVE" -eq 1 ] && [ -t 0 ]; then
-        printf "${YELLOW}▶ [엔터(Enter)]를 누르면 다음 단계로 진행합니다...${NC}\n"
-        read -r
-    else
-        printf "${CYAN}▶ (비대화형 모드 — 자동 진행)${NC}\n"
-    fi
-}
-
-step_banner() {
-    echo ""
-    printf "${BOLD}${CYAN}======================================================================${NC}\n"
-    printf "${BOLD}${CYAN} %s${NC}\n" "$1"
-    printf "${BOLD}${CYAN}======================================================================${NC}\n"
-}
-
-# REPL에 명령 묶음을 전달하고, 각 입력 명령과 실행 결과를 순서대로 보여 준다.
-run_commands() {
-    printf '%s\n' "$1" | "$PYTHON" -c '
+# 하나의 Repository를 시연 종료까지 유지한다.
+"$PYTHON" - "$INTERACTIVE" <<'PY_DEMO'
+import json
+import subprocess
 import sys
-from minigit.cli import run_repl
+import tempfile
+from pathlib import Path
 
-class EchoInput:
-    def __init__(self, stream):
-        self.stream = stream
+from minigit.cli import execute, split_command
+from minigit.repository import Repository
 
-    def readline(self):
-        line = self.stream.readline()
-        if line:
-            print(line, end="", flush=True)
-        return line
+repo = Repository()
+terminal = None
+if sys.argv[1] == "1":
+    try:
+        terminal = open("/dev/tty", "r")
+    except OSError:
+        pass
 
-sys.stdin = EchoInput(sys.stdin)
-sys.exit(run_repl())
-'
-}
+def pause():
+    if terminal is not None:
+        print("\n▶ [Enter] 다음 명령 실행", flush=True)
+        if not terminal.readline():
+            raise SystemExit(0)
 
-# 같은 명령 묶음을 조용히 실행해 출력만 잡는다(해시 추출용).
-capture_commands() {
-    printf '%s\n' "$1" | "$PYTHON" main.py
-}
+def banner(title):
+    print("\n" + "=" * 70)
+    print(title)
+    print("=" * 70, flush=True)
 
-# ── 시나리오 정의 ────────────────────────────────────────────────────────────
-# 다이아몬드 그래프: root(c0) 아래 main1(c1)과 login(c2)이 갈라지고 merge(c3)가 합친다.
-#   c1 ── c3 ── c2   (2간선)  ·  c1 ── c0 ── c2 (2간선)  → PATH 타이브레이크 검증
-SETUP=$(cat <<'EOF'
-INIT "Alice"
-COMMIT "Initial commit"
-BRANCH feature
-COMMIT "Add main dashboard"
-SWITCH feature
-COMMIT "Add login feature"
-SWITCH main
-MERGE feature
-EOF
-)
+def run(number, command):
+    pause()
+    print(f"\n[{number}] mini-git> {command}", flush=True)
+    result = execute(repo, split_command(command))
+    if result:
+        print(result, flush=True)
+    return repo.head_hash()
 
-printf "${BOLD}${CYAN}======================================================================${NC}\n"
-printf "${BOLD}${CYAN} 🌿 B5-2 CLI Mini Git — 커밋 그래프 · 위상 정렬 · 역색인 시연${NC}\n"
-printf "${BOLD}${CYAN}    표준 정렬 API 없이 직접 구현한 DAG 기반 버전 관리${NC}\n"
-printf "${BOLD}${CYAN}======================================================================${NC}\n"
-printf "  Python : %s\n" "$("$PYTHON" --version 2>&1)"
-printf "  임시 작업 경로: %s\n" "$WORK_DIR"
+def main():
+    banner("B5-2 CLI Mini Git — 하나의 저장소로 연속 시연")
+    print(f"Python: {sys.version.split()[0]}")
 
-pause_step
+    banner("Step 1 / 5 — 기본 명령")
+    run("1-1", 'INIT "Alice"')
+    root = run("1-2", 'COMMIT "Initial commit"')
+    run("1-3", "BRANCH feature")
+    dashboard = run("1-4", 'COMMIT "Add main dashboard"')
+    run("1-5", "SWITCH feature")
+    login = run("1-6", 'COMMIT "Add login feature"')
+    run("1-7", "SWITCH main")
+    merge = run("1-8", "MERGE feature")
+    print(f"\nroot={root} dashboard={dashboard} login={login} merge={merge}")
 
-# ── 해시 확보(해시는 명령 열이 같으면 항상 같다 — 재현 가능) ─────────────────
-SETUP_OUT="$(capture_commands "$SETUP")"
-H_ROOT="$(printf '%s\n' "$SETUP_OUT" | grep -Eo '\[main [0-9a-f]{8}\] Initial commit' | grep -Eo '[0-9a-f]{8}')"
-H_MAIN="$(printf '%s\n' "$SETUP_OUT" | grep -Eo '\[main [0-9a-f]{8}\] Add main dashboard' | grep -Eo '[0-9a-f]{8}')"
-H_FEAT="$(printf '%s\n' "$SETUP_OUT" | grep -Eo '\[feature [0-9a-f]{8}\] Add login feature' | grep -Eo '[0-9a-f]{8}')"
-H_MERGE="$(printf '%s\n' "$SETUP_OUT" | grep -Eo '\[main [0-9a-f]{8}\] Merge branch' | grep -Eo '[0-9a-f]{8}')"
-if [ -z "$H_ROOT" ] || [ -z "$H_MAIN" ] || [ -z "$H_FEAT" ] || [ -z "$H_MERGE" ]; then
-    echo "[FAIL] 시나리오 해시를 얻지 못했습니다." >&2
-    exit 1
-fi
+    banner("Step 2 / 5 — LOG: 동일 DAG의 위상 정렬 및 날짜 정렬")
+    run("2-1", "LOG")
+    run("2-2", "LOG --sort-by=date")
 
-step_banner "Step 1 / 5 — 기본 명령: INIT · COMMIT · BRANCH · SWITCH · MERGE"
-run_commands "$SETUP"
-printf "\n${GREEN}✔ root=%s main=%s feature=%s merge=%s${NC}\n" "$H_ROOT" "$H_MAIN" "$H_FEAT" "$H_MERGE"
-printf "${GREEN}✔ merge commit은 부모가 2개(%s, %s)인 DAG 노드로 생성되었습니다.${NC}\n" "$H_MAIN" "$H_FEAT"
-pause_step
+    banner("Step 3 / 5 — 다중 작성자: 기존 DAG 확장")
+    run("3-1", 'SETUSER "Zoe"')
+    run("3-2", 'COMMIT "Write design doc"')
+    run("3-3", 'SETUSER "Bob"')
+    run("3-4", 'COMMIT "Fix payment bug"')
+    run("3-5", "LOG --sort-by=author")
 
-step_banner "Step 2 / 5 — LOG: 부모가 항상 자식보다 먼저 나오는 위상 정렬"
-run_commands "$SETUP
-LOG"
-printf "\n${GREEN}✔ 어떤 커밋도 자기 부모보다 먼저 출력되지 않습니다(위상 정렬).${NC}\n"
-pause_step
+    banner("Step 4 / 5 — PATH 및 ANCESTORS")
+    print(f"최단 경로 후보: {dashboard}->{merge}->{login}")
+    print(f"             {dashboard}->{root}->{login}")
+    run("4-1", f"PATH {dashboard} {login}")
+    run("4-2", f"PATH {root} {merge}")
+    run("4-3", f"ANCESTORS {merge}")
 
-step_banner "Step 2-2 — LOG --sort-by=date: 직접 구현한 안정 병합 정렬"
-run_commands "$SETUP
-LOG --sort-by=date"
-pause_step
+    banner("Step 5 / 5 — 기존 커밋의 역색인 검색")
+    run("5-1", 'SEARCH "login"')
+    run("5-2", "SEARCH --author=Bob")
+    run("5-3", 'SEARCH "payment bug"')
 
-step_banner "Step 3 / 5 — 다중 작성자: SETUSER + LOG --sort-by=author"
-MULTI='INIT "Zoe"
-COMMIT "Write design doc"
-SETUSER "Alice"
-COMMIT "Add login feature"
-SETUSER "Mike"
-COMMIT "Fix payment bug"
-LOG --sort-by=author'
-run_commands "$MULTI"
-printf "\n${GREEN}✔ 작성자 이름 오름차순(Alice → Mike → Zoe)으로 정렬되었습니다.${NC}\n"
-pause_step
+    banner("보너스 시연")
+    with tempfile.TemporaryDirectory(prefix="b5_2_demo_") as work:
+        before = Path(work) / "before.txt"
+        after = Path(work) / "after.txt"
+        before.write_text("alpha\nbeta\ngamma\ndelta\n", encoding="utf-8")
+        after.write_text("alpha\nbeta\nGAMMA\ndelta\nepsilon\n", encoding="utf-8")
+        run("B-1", f"DIFF {json.dumps(str(before))} {json.dumps(str(after))}")
+        run("B-2", "BENCHMARK")
 
-step_banner "Step 4 / 5 — 탐색: PATH(무방향 최단 경로) · ANCESTORS"
-printf "질문: main 브랜치 커밋(%s)에서 feature 브랜치 커밋(%s)까지 최단 경로는?\n" "$H_MAIN" "$H_FEAT"
-printf "      후보 ① %s->%s->%s   ② %s->%s->%s  (둘 다 2간선 → 문자열 사전순 최소 선택)\n" \
-    "$H_MAIN" "$H_MERGE" "$H_FEAT" "$H_MAIN" "$H_ROOT" "$H_FEAT"
-run_commands "$SETUP
-PATH $H_MAIN $H_FEAT
-PATH $H_ROOT $H_MERGE
-ANCESTORS $H_MERGE"
-printf "\n${GREEN}✔ 최단 경로와 조상 목록이 모두 부모 방향 그래프 탐색으로 계산되었습니다.${NC}\n"
-pause_step
+    banner("자체 검증 — 별도 프로세스")
+    pause()
+    print(f"> {sys.executable} test/verify_b5_2.py", flush=True)
+    subprocess.run([sys.executable, "test/verify_b5_2.py"], check=True)
+    banner("시연 완료")
 
-step_banner "Step 5 / 5 — 검색·보너스: SEARCH · DIFF · BENCHMARK"
-printf "${YELLOW}[SEARCH] 역색인(keyword / author) — 전체 커밋 순회 없이 색인 조회${NC}\n"
-run_commands 'INIT "Alice"
-COMMIT "Add login feature, with tests"
-SETUSER "Bob"
-COMMIT "Fix payment bug"
-SEARCH "login"
-SEARCH --author=Bob
-SEARCH "payment bug"'
-
-printf "\n${YELLOW}[DIFF] 보너스 1 — 줄 단위 LCS 비교${NC}\n"
-printf 'alpha\nbeta\ngamma\ndelta\n' > "$WORK_DIR/before.txt"
-printf 'alpha\nbeta\nGAMMA\ndelta\nepsilon\n' > "$WORK_DIR/after.txt"
-run_commands "DIFF $WORK_DIR/before.txt $WORK_DIR/after.txt"
-
-printf "\n${YELLOW}[BENCHMARK] 보너스 3 — Merge/Quick/Insertion 입력 크기별 실측${NC}\n"
-run_commands "BENCHMARK"
-
-pause_step
-
-step_banner "자체 검증 — test/verify_b5_2.py (100점 무인 채점)"
-"$PYTHON" test/verify_b5_2.py
-
-echo ""
-printf "${BOLD}${CYAN}======================================================================${NC}\n"
-printf "${BOLD}${CYAN} ✅ 시연 완료 — 요구 명령 전수와 보너스 3종이 정상 동작했습니다.${NC}\n"
-printf "${BOLD}${CYAN}======================================================================${NC}\n"
-echo ""
-if [ "$INTERACTIVE" -eq 1 ] && [ -t 0 ]; then
-    printf "${YELLOW}▶ [엔터(Enter)]를 누르면 시연을 종료합니다...${NC}\n"
-    read -r
-fi
-printf "${GREEN}✔ 종료.${NC}\n"
+try:
+    main()
+except KeyboardInterrupt:
+    print("\n시연 종료")
+    sys.exit(130)
+finally:
+    if terminal is not None:
+        terminal.close()
+PY_DEMO
